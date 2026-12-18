@@ -635,6 +635,17 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
+// A word-edged secret is also held right after an escape that ends in a word char (\n, %3D, an ANSI colour), which a plain \w boundary would miss.
+const SECRET_LEFT_BOUNDARY = "(?<=^|[^A-Za-z0-9_]|\\\\[nrtbfv0]|\\\\x[0-9A-Fa-f]{2}|\\\\u[0-9A-Fa-f]{4}|%[0-9A-Fa-f]{2}|\x1b\\[[0-9;]*[A-Za-z])";
+
+const WORD_CHAR = /[A-Za-z0-9_]/u;
+
+function maskForm(text: string, form: string): string {
+  // A short alphanumeric secret such as a username must not be masked inside a longer word.
+  if (!WORD_CHAR.test(form[0]!) || !WORD_CHAR.test(form[form.length - 1]!)) return text.split(form).join(HELD_SECRET_MASK);
+  return text.replace(new RegExp(`${SECRET_LEFT_BOUNDARY}${escapeRegExp(form)}(?![A-Za-z0-9_])`, "g"), HELD_SECRET_MASK);
+}
+
 // A room or member memory layer belongs to its base bot, so a scoped value follows that bot into the layer.
 const visibleTo = (bots: LoginBots, botId?: string): boolean => !botId || loginUsableBy({ bots }, baseBotId(botId));
 const widen = (bots: LoginBots | undefined, more: LoginBots): LoginBots => bots === undefined ? more : bots === "all" || more === "all" ? "all" : [...new Set([...bots, ...more])];
@@ -698,7 +709,7 @@ export class HeldSecrets {
   scrub(text: string, botId?: string): string {
     if (!text) return text;
     let out = text;
-    for (const form of this.currentForms(botId)) if (out.includes(form)) out = out.split(form).join(HELD_SECRET_MASK);
+    for (const form of this.currentForms(botId)) if (out.includes(form)) out = maskForm(out, form);
     if (this.codes.size) {
       const now = this.now();
       for (const [code, entry] of this.codes) {

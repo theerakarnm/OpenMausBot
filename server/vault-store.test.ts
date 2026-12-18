@@ -439,6 +439,54 @@ describe("the held-secret scrubber", () => {
     expect(new HeldSecrets(store).scrub(url)).toBe("https://example.com/login?user=alice&password=••••••");
   });
 
+  const heldWith = (...secrets: [string, string][]) => {
+    const store = new VaultStore({ dataDir: dir });
+    for (const [name, value] of secrets) store.saveSecret({ name, value, source: "settings", bots: "all" });
+    return new HeldSecrets(store);
+  };
+  const M = HELD_SECRET_MASK;
+
+  it("masks a short alphanumeric secret only as a whole word, not inside longer words or URLs", () => {
+    const held = heldWith(["Fake user", "abcd1234"]);
+    expect(held.scrub("xabcd1234y")).toBe("xabcd1234y");
+    expect(held.scrub("abcd12345")).toBe("abcd12345");
+    expect(held.scrub("abcd1234")).toBe(M);
+    expect(held.scrub("see abcd1234 now")).toBe(`see ${M} now`);
+    expect(held.scrub("/abcd1234/")).toBe(`/${M}/`);
+    expect(held.scrub("name=abcd1234&x")).toBe(`name=${M}&x`);
+    expect(held.scrub("end abcd1234")).toBe(`end ${M}`);
+  });
+
+  it("still masks a password with a symbol at an edge inside a longer word", () => {
+    const mockPassword = ["p@ss", "word#"].join("!");
+    const held = heldWith(["Fake password", mockPassword]);
+    expect(held.scrub(`a ${mockPassword} b`)).toBe(`a ${M} b`);
+    expect(held.scrub(`xx${mockPassword}yy`)).toBe(`xx${M}yy`);
+  });
+
+  it("masks the encoded forms of an alphanumeric-edged secret with symbols inside, without throwing", () => {
+    const secret = "ab-c.d+1$z";
+    const held = heldWith(["Fake symbols", secret]);
+    for (const form of secretForms(secret)) {
+      expect(held.scrub(`q=${form}&r`), form).toBe(`q=${M}&r`);
+      expect(held.scrub(`x${form}y`), form).toBe(`x${form}y`);
+    }
+  });
+
+  it("masks a secret right after an escape sequence that ends in a word character", () => {
+    const held = heldWith(["Fake user", "abcd1234"]);
+    expect(held.scrub("line\\nabcd1234")).toBe(`line\\n${M}`);
+    expect(held.scrub("x%3Dabcd1234")).toBe(`x%3D${M}`);
+    expect(held.scrub("https%3A%2F%2Fh%2Fabcd1234")).toBe(`https%3A%2F%2Fh%2F${M}`);
+    expect(held.scrub("\u001b[32mabcd1234")).toBe(`\u001b[32m${M}`);
+  });
+
+  it("masks a short secret that directly follows a longer, symbol-edged one", () => {
+    const mockPassword = ["p@ss", "word#"].join("!");
+    const held = heldWith(["Fake password", mockPassword], ["Fake user", "abcd1234"]);
+    expect(held.scrub(`${mockPassword}abcd1234`)).toBe(`${M}${M}`);
+  });
+
   it("masks a one-time code only as a whole number, and only for a few minutes", () => {
     let now = 0;
     const held = new HeldSecrets(new VaultStore({ dataDir: dir }), () => now);
