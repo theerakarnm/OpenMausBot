@@ -481,6 +481,22 @@ describe("the held-secret scrubber", () => {
     expect(held.scrub("\u001b[32mabcd1234")).toBe(`\u001b[32m${M}`);
   });
 
+  it("masks a short secret after a literal-escaped ANSI colour, nested percent-encoding or quoted-printable", () => {
+    const held = heldWith(["Fake user", "abcd1234"]);
+    for (const lead of ["\\u001b[32m", "\\x1b[1m", "\\033[0m", "\\e[0m", "%252F", "%25252F", "=3D"]) {
+      expect(held.scrub(`${lead}abcd1234`), lead).toBe(`${lead}${M}`);
+    }
+  });
+
+  it("masks a long word-edged token wherever it sits, even glued inside a word or after an escape", () => {
+    const token = `ghp_${"a1B2c3D4e5".repeat(3)}fakeEnd`;
+    const held = heldWith(["Fake token", token]);
+    expect(held.scrub(`xx${token}yy`)).toBe(`xx${M}yy`);
+    expect(held.scrub(`\\u001b[32m${token}`)).toBe(`\\u001b[32m${M}`);
+    expect(held.scrub(`%252F${token}`)).toBe(`%252F${M}`);
+    expect(held.scrub(`=3D${token}`)).toBe(`=3D${M}`);
+  });
+
   it("masks a short secret that directly follows a longer, symbol-edged one", () => {
     const mockPassword = ["p@ss", "word#"].join("!");
     const held = heldWith(["Fake password", mockPassword], ["Fake user", "abcd1234"]);
