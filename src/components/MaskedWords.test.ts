@@ -197,6 +197,17 @@ describe("Settings → Vault → Masked words", () => {
     expect(sent("PATCH /api/vault/secrets/s1")[0]?.[1]).toEqual({ method: "PATCH", body: JSON.stringify({ masked: false }) });
   });
 
+  it("goes back from the confirm step with Cancel, sending nothing", async () => {
+    serve("GET /api/vault/masked", answer(LISTING));
+    await render();
+    await click("Stop masking Dummy API key");
+    expect(button("Stop masking in chat")).toBeDefined();
+    await click("Cancel");
+    expect(button("Stop masking Dummy API key")).toBeDefined();
+    expect(button("Cancel")).toBeUndefined();
+    expect(sent("PATCH /api/vault/secrets/s1")).toHaveLength(0);
+  });
+
   it("asks for at least 4 characters and sends nothing shorter", async () => {
     serve("GET /api/vault/masked", answer({ entries: [], scrubbers: [] }));
     await render();

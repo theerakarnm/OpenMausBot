@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { KeyRound, Loader2, LockKeyhole, ScanText, WholeWord } from "lucide-react";
 
 import type { LoginBots } from "../../shared/logins";
@@ -17,7 +17,7 @@ type Bots = ReadonlyArray<{ id: string; name: string }>;
 
 const REVEAL_MS = 30_000;
 const WORD_MIN = 4;
-const ACTION = "ui-button ui-button-sm ui-button-ghost";
+const ACTION = "ui-button ui-button-sm ui-button-ghost whitespace-nowrap";
 
 // Maps, so a source a newer server adds finds no label instead of a missing key.
 const SOURCE_LABELS = new Map<string, LocaleKey>(Object.entries({
@@ -109,35 +109,42 @@ function EntryRow({ entry, bots, onChanged }: { entry: MaskedEntry; bots: Bots; 
       await onChanged();
     }, "settings.vault.masked.changeError");
   };
+  const cancel = () => { setConfirming(false); setError(null); };
+  const meta = [source && t(source), botNames(entry.bots, bots), lengthText(entry.length)].filter((part): part is string => Boolean(part));
   const removeLabel = confirming
     ? t(secret ? "settings.vault.masked.stopConfirm" : "settings.vault.masked.removeConfirm")
     : t(secret ? "settings.vault.masked.stopFor" : "settings.vault.masked.removeFor", { name: entry.name });
   return (
-    <li className="flex flex-col gap-1 py-3" data-masked-row={entry.source}>
-      <div className="flex min-w-0 flex-wrap items-start gap-2">
+    <li className="@container flex flex-col gap-1 py-3" data-masked-row={entry.source}>
+      <div className="flex min-w-0 items-start gap-2">
         <Icon size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-tertiary" />
-        <div className="min-w-[min(100%,10rem)] flex-1">
-          <div dir="auto" className="truncate text-[13px] font-medium leading-[18px] text-ink" title={entry.name}>{entry.name}</div>
-          <div className="text-[12px] leading-4 text-ink-tertiary">{[source && t(source), botNames(entry.bots, bots), lengthText(entry.length)].filter(Boolean).join(" · ")}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2 @lg:flex-row @lg:items-start">
+          <div className="min-w-0 flex-1">
+            <div dir="auto" className="truncate text-[13px] font-medium leading-[18px] text-ink" title={entry.name}>{entry.name}</div>
+            <div className="text-[12px] leading-4 text-ink-tertiary">
+              {meta.map((part, index) => <Fragment key={index}>{index > 0 && " · "}<span className="whitespace-nowrap">{part}</span></Fragment>)}
+            </div>
           {!entry.removable && <div className="text-[12px] leading-4 text-ink-secondary" data-masked-locked>{t("settings.vault.masked.locked")}</div>}
           {owned && (revealed.value === null
             ? <div className="text-[12px] leading-4 text-ink-secondary"><span className="sr-only">{t("settings.vault.masked.hidden")}</span><span aria-hidden="true">••••••</span></div>
             : <code dir="auto" className="block break-all font-mono text-[12px] leading-4 text-ink" data-masked-value>{revealed.value}</code>)}
-        </div>
-        {owned && (
-          <div className="ms-auto flex shrink-0 gap-1">
-            <button type="button" className={ACTION} disabled={busy || revealed.pending} onClick={toggle}
-              aria-label={t(revealed.value === null ? "settings.vault.masked.revealFor" : "settings.vault.masked.hideFor", { name: entry.name })}>
-              {t(revealed.value === null ? "settings.vault.masked.reveal" : "settings.vault.masked.hide")}
-            </button>
-            <button type="button" className={ACTION} disabled={busy} onClick={remove} aria-label={removeLabel}>
-              {confirming ? removeLabel : t(secret ? "settings.vault.masked.stop" : "settings.vault.masked.remove")}
-            </button>
           </div>
-        )}
+          {owned && (
+            <div className="flex flex-wrap gap-1 @lg:shrink-0 @lg:flex-nowrap">
+              <button type="button" className={ACTION} disabled={busy || revealed.pending} onClick={toggle}
+                aria-label={t(revealed.value === null ? "settings.vault.masked.revealFor" : "settings.vault.masked.hideFor", { name: entry.name })}>
+                {t(revealed.value === null ? "settings.vault.masked.reveal" : "settings.vault.masked.hide")}
+              </button>
+              <button type="button" className={ACTION} disabled={busy} onClick={remove} aria-label={removeLabel}>
+                {confirming ? removeLabel : t(secret ? "settings.vault.masked.stop" : "settings.vault.masked.remove")}
+              </button>
+              {confirming && <button type="button" className={ACTION} disabled={busy} onClick={cancel}>{t("logins.cancel")}</button>}
+            </div>
+          )}
+        </div>
       </div>
-      {confirming && secret && <p className="ps-6 text-[12px] leading-4 text-ink-secondary" data-masked-stop-hint>{t("settings.vault.masked.stopHint")}</p>}
-      {error && <p role="alert" className="ps-6 text-[12px] leading-4 text-danger">{error}</p>}
+      {confirming && secret && <p className="ps-[22px] text-[12px] leading-4 text-ink-secondary" data-masked-stop-hint>{t("settings.vault.masked.stopHint")}</p>}
+      {error && <p role="alert" className="ps-[22px] text-[12px] leading-4 text-danger">{error}</p>}
     </li>
   );
 }

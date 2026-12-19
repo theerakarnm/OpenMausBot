@@ -1,6 +1,6 @@
 // Dev-only: the real Settings window on its Vault page, with each secret's Mask in chat switch and the Masked words group,
 // against made-up answers, served at /masked-words-preview.html; not in the packaged app. Every request is answered here.
-// ?state=list|empty|loading|error|forbidden|locked-only|warning|reveal&skin=midnight|daylight&lang=de
+// ?state=list|empty|loading|error|forbidden|locked-only|warning|reveal|confirm&skin=midnight|daylight&lang=de
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { GithubSignInStatus } from "../shared/github-sign-in";
@@ -149,9 +149,10 @@ async function walkToWarning() {
 async function walk() {
   if (state === "warning") await walkToWarning();
   if (state === "reveal") (await until(() => document.querySelector<HTMLButtonElement>("[data-masked-list] [data-masked-row] button:not(:disabled)")))?.click();
+  if (state === "confirm") (await until(() => document.querySelector<HTMLButtonElement>("[data-masked-list] [data-masked-row='vault-secret'] button[aria-label^='Stop masking ']")))?.click();
 }
 
-const READY: Record<string, string> = { warning: "[data-secret-mask-warning]", reveal: "[data-masked-value]" };
+const READY: Record<string, string> = { warning: "[data-secret-mask-warning]", reveal: "[data-masked-value]", confirm: "[data-masked-stop-hint]" };
 
 /** The pictures are taken once the state asked for is drawn, scrolled to what it is about. */
 async function markReady() {
