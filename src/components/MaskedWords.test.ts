@@ -192,7 +192,7 @@ describe("Settings → Vault → Masked words", () => {
     serve("PATCH /api/vault/secrets/s1", answer({ secret: { id: "s1" } }));
     await render();
     await click("Stop masking Dummy API key");
-    expect(row("vault-secret")?.textContent).toContain("The secret stays in your Vault. It is only no longer masked in chat.");
+    expect(row("vault-secret")?.textContent).toContain("The secret stays in your Vault. It just won't be hidden in chat any more.");
     await click("Stop masking in chat");
     expect(sent("PATCH /api/vault/secrets/s1")[0]?.[1]).toEqual({ method: "PATCH", body: JSON.stringify({ masked: false }) });
   });
@@ -238,7 +238,7 @@ describe("Settings → Vault → Masked words", () => {
     await click("Reveal Dummy API key");
     await click("Reveal Example word");
     expect(row("vault-secret")?.querySelector("[role=alert]")?.textContent).toBe("Only the owner can reveal this.");
-    expect(row("custom")?.querySelector("[role=alert]")?.textContent).toBe("Only the owner, at their own computer, can do this.");
+    expect(row("custom")?.querySelector("[role=alert]")?.textContent).toBe("Only the owner at their own computer, or an admin, can do this.");
     expect(host.textContent).not.toContain("403");
     expect(button("Reveal Dummy API key")?.disabled).toBe(false);
   });

@@ -642,7 +642,7 @@ describe("Settings → Vault: masking in chat", () => {
     expect(host.querySelector('[data-secret-mask] [role="alert"]')!.textContent).toBe(owner);
     await act(async () => toggle().click());
     await flush();
-    expect(host.querySelector('[data-secret-mask] [role="alert"]')!.textContent, "no server words: ours, never a status").toBe("Only the owner, at their own computer, can do this.");
+    expect(host.querySelector('[data-secret-mask] [role="alert"]')!.textContent, "no server words: ours, never a status").toBe("Only the owner at their own computer, or an admin, can do this.");
     expect(methods()).toEqual(["GET /api/vault", "PATCH /api/vault/secrets/s1", "PATCH /api/vault/secrets/s1"]);
   });
 
@@ -696,7 +696,7 @@ describe("Settings → Vault: masking in chat", () => {
     await click("Save as not secret");
     await flush();
     expect(methods()).toEqual(["GET /api/vault", "POST /api/vault/secrets", "PATCH /api/vault/secrets/s1", "GET /api/vault"]);
-    expect(host.querySelector("[data-vault-still-masked]")!.textContent).toBe("Saved, but still masked: only the owner can stop masking it.");
+    expect(host.querySelector("[data-vault-still-masked]")!.textContent).toBe("Saved, but still masked: only the owner or an admin can stop masking it.");
     expect(toggle().getAttribute("aria-checked")).toBe("true");
   });
 

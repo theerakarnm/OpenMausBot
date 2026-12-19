@@ -47,7 +47,7 @@ const LISTING: MaskedListing = emptyVault ? { entries: [], scrubbers: [] }
 const GITHUB: GithubSignInStatus = { state: "signed-in", login: GITHUB_LOGIN, source: "mausbot", scopes: ["repo"], checkedAt: AT };
 const REFUSED = {
   list: { error: "Only an admin can see or change what the Vault masks." },
-  reveal: { error: "Only the owner, at their own computer or signed in as an admin, can reveal or unmask a value." },
+  reveal: { error: "Only the owner at their own computer, or an admin, can do this." },
 };
 
 const CONFIG = {
