@@ -41,7 +41,7 @@ const countText = (count: number) => count === 1 ? t("settings.vault.masked.scru
 const forbidden = (cause: unknown) => cause instanceof ApiError && cause.status === 403;
 
 /** The server's own sentence when it sent one, else ours: never a bare status line. */
-function failure(cause: unknown, fallback: LocaleKey, refused: LocaleKey = "settings.vault.masked.forbidden"): string {
+export function failure(cause: unknown, fallback: LocaleKey, refused: LocaleKey = "settings.vault.masked.forbidden"): string {
   if (cause instanceof ApiError && typeof cause.body?.error === "string" && cause.body.error) return cause.message;
   return t(forbidden(cause) ? refused : fallback);
 }
