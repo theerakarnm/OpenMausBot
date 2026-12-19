@@ -132,13 +132,13 @@ export function SecretForm({ secret, bots, fixedBots, githubLogin, onCancel, onS
       <label className={LABEL}>
         {t("settings.vault.secret.name")}
         <input name="secretName" type="text" autoComplete="off" spellCheck={false} required maxLength={VAULT_SECRET_NAME_MAX} value={name} autoFocus
-          placeholder={t("settings.vault.secret.namePlaceholder")} onChange={(event) => setName(event.target.value)} disabled={pending} className={FIELD} />
+          placeholder={t("settings.vault.secret.namePlaceholder")} onChange={(event) => { setName(event.target.value); setWarning(null); setChosen(null); }} disabled={pending} className={FIELD} />
         <span className="text-[12px] font-normal leading-snug text-ink-tertiary">{t("settings.vault.secret.nameHint")}</span>
       </label>
       <label className={LABEL}>
         {t(secret ? "settings.vault.secret.valueKeep" : "settings.vault.secret.value")}
         <input name="secretValue" type="password" autoComplete="new-password" spellCheck={false} required={!secret} value={value} placeholder="••••••••"
-          onChange={(event) => { setValue(event.target.value); setWarning(null); }} disabled={pending} className={FIELD} />
+          onChange={(event) => { setValue(event.target.value); setWarning(null); setChosen(null); }} disabled={pending} className={FIELD} />
       </label>
       {!lockedBots && <LoginBotPicker value={who} onChange={setWho} bots={bots} disabled={pending} />}
       {warning && (

@@ -726,6 +726,51 @@ describe("Settings → Vault: masking in chat", () => {
     expect(patches()).toEqual([["/api/vault/secrets/s1", { method: "PATCH", body: JSON.stringify({ value: "dum2", bots: "all", masked: false }) }]]);
   });
 
+  it("asks again after a refused Save as not secret when the value changes, and sends nothing until a choice", async () => {
+    fixture.api.mockResolvedValueOnce(listed()).mockRejectedValueOnce(new ApiError("Forbidden", 403));
+    await render();
+    await click("Change Dummy key");
+    await fill("secretValue", "dum2");
+    await send();
+    await click("Save as not secret");
+    await flush();
+    expect(patches()).toHaveLength(1);
+    await fill("secretValue", "dum3");
+    await send();
+    expect(warning()).not.toBeNull();
+    expect(patches()).toHaveLength(1);
+  });
+
+  it("forgets a refused Save as not secret when a long unrelated value is saved", async () => {
+    fixture.api.mockResolvedValueOnce(listed()).mockRejectedValueOnce(new ApiError("Forbidden", 403)).mockResolvedValueOnce({ secret: SAVED }).mockResolvedValueOnce(listed());
+    await render();
+    await click("Change Dummy key");
+    await fill("secretValue", "dum2");
+    await send();
+    await click("Save as not secret");
+    await flush();
+    await fill("secretValue", "dummy-long-unrelated-value-1234");
+    await send();
+    await flush();
+    expect(warning()).toBeNull();
+    expect(patches()).toHaveLength(2);
+    expect(String(patches()[1]![1].body)).not.toContain("masked");
+  });
+
+  it("asks again after a refused Save as not secret when the name changes, and sends nothing until a choice", async () => {
+    fixture.api.mockResolvedValueOnce(listed()).mockRejectedValueOnce(new ApiError("Forbidden", 403));
+    await render();
+    await click("Change Dummy key");
+    await fill("secretValue", "dum2");
+    await send();
+    await click("Save as not secret");
+    await flush();
+    await fill("secretName", "Dummy other");
+    await send();
+    expect(warning()).not.toBeNull();
+    expect(patches()).toHaveLength(1);
+  });
+
   it("does not warn about a secret that is already not masked, or a change that keeps the saved value", async () => {
     fixture.api.mockResolvedValueOnce(listed([PLAIN])).mockResolvedValueOnce({ secret: PLAIN }).mockResolvedValueOnce(listed([PLAIN]))
       .mockResolvedValueOnce(listed([SAVED])).mockResolvedValueOnce({ secret: SAVED }).mockResolvedValueOnce(listed([SAVED]));
