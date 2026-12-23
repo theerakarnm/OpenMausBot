@@ -128,7 +128,7 @@ describe("a hand-off that repeats a question nobody answers", () => {
     await drain(w);
     const settled = w.runner.runs(root.id).at(-1)?.input?.settled;
     expect(settled?.map(a => [a.id, a.status, a.outcome, a.outcomeDetail, a.result])).toEqual([
-      [child.id, "failed", "stalled", STOPPED, `${STOPPED}: "${Q}\nDefault: CSV"`],
+      [child.id, "failed", "stalled", STOPPED, `${STOPPED}: "${Q} Default: CSV"`],
     ]);
     expect(w.runner.reports(child.id)).toHaveLength(1);
     expect(w.store.inbox({ threadId: "chief-chat" }).map(i => i.kind)).toEqual(["needs_input", "needs_input", "stalled"]);
@@ -140,7 +140,7 @@ describe("a hand-off that repeats a question nobody answers", () => {
     const { w, child } = start([continueTurn("halfway", "The step cap was reached."), ask(), ask(), ask()]);
     await drain(w);
     expectStopped(w, child.id, 4);
-    expect(get(w, child.id).result).toBe(`${STOPPED}: "${Q}\nDefault: CSV"`);
+    expect(get(w, child.id).result).toBe(`${STOPPED}: "${Q} Default: CSV"`);
   });
 
   it("leaves no question, choice or count on the failed row", async () => {
@@ -171,7 +171,7 @@ describe("a hand-off that repeats a question nobody answers", () => {
     const { w, child } = start([ask(Q, "CSV"), ask(Q, "CSV"), ask(Q, "Excel"), ask(Q, "Excel"), ask(Q, "Excel")]);
     await drain(w);
     expectStopped(w, child.id, 5);
-    expect(get(w, child.id).result).toBe(`${STOPPED}: "${Q}\nDefault: Excel"`);
+    expect(get(w, child.id).result).toBe(`${STOPPED}: "${Q} Default: Excel"`);
   });
 
   it.each<[string, Answerer | undefined]>([["the requesting bot", { kind: "bot", botId: "chief" }], ["the person", undefined]])(
@@ -190,7 +190,7 @@ describe("a hand-off that repeats a question nobody answers", () => {
       askWords("CSV, or Excel?  Default: CSV", "CSV")]);
     await drain(w);
     expectStopped(w, child.id, 3);
-    expect(get(w, child.id).result).toBe(`${STOPPED}: "CSV, or Excel?  Default: CSV"`);
+    expect(get(w, child.id).result).toBe(`${STOPPED}: "CSV, or Excel? Default: CSV"`);
   });
 
   it("TEST-8: a restart while the second ask is parked keeps the count", async () => {
@@ -303,7 +303,7 @@ describe("a hand-off that repeats a question nobody answers", () => {
     const { w, root, child } = start([ask(), ask(), ask()], { mode: "notify", reply: "none" });
     await drain(w);
     expectStopped(w, child.id, 3);
-    expect(get(w, child.id).result).toBe(`${STOPPED}: "${Q}\nDefault: CSV"`);
+    expect(get(w, child.id).result).toBe(`${STOPPED}: "${Q} Default: CSV"`);
     expect(w.runner.runs(root.id)).toHaveLength(0);
     expect(w.store.inbox({ threadId: "chief-chat" })).toEqual([]);
   });
@@ -444,7 +444,7 @@ describe("what the requester of a repeated question reads", () => {
     expect(turns).toBe(3);
     expect(child).toMatchObject({ status: "failed", outcome: "stalled" });
     expect(last).toContain(`failed (stalled): ${STOPPED}`);
-    expect(last).toContain(JSON.stringify(`${STOPPED}: "${Q}\nDefault: CSV"`));
+    expect(last).toContain(JSON.stringify(`${STOPPED}: "${Q} Default: CSV"`));
   });
 
   it("keeps the question out of a report its route no longer admits", async () => {

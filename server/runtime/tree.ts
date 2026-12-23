@@ -82,7 +82,7 @@ export function loopStop(guard: LoopGuard, text: string): { reason: string; deta
 function repeatStop(question: string): { reason: string; detail: string; result: string } {
   const detail = `Stopped after asking the same question ${SAME_QUESTION_ASKS} times with no answer`;
   return { reason: `the same question ${SAME_QUESTION_ASKS} times`, detail,
-    result: `${detail}: "${clip(redactSecretsInText(question), STOP_TEXT_MAX)}"` };
+    result: `${detail}: "${clip(redactSecretsInText(question).replace(/\s+/g, " ").trim(), STOP_TEXT_MAX)}"` };
 }
 
 export function countAsk(n: Assignment, unanswered: Assignment["asks"], asked: string): { reason: string; detail: string } | undefined {
